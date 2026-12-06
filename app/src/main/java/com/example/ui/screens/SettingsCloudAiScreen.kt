@@ -290,7 +290,7 @@ fun SettingsCloudAiScreen(
                     OutlinedTextField(
                         value = geminiKey,
                         onValueChange = { geminiKey = it },
-                        label = { Text("Gemini API Key Pribadi (gemini-2.5-flash)") },
+                        label = { Text("Gemini API Key Pribadi (Opsional)") },
                         placeholder = { Text("AIza...") },
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,

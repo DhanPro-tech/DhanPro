@@ -32,11 +32,16 @@ jobs:
             yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           fi
 
-      - name: Prepare debug keystore
+      - name: Restore debug keystore (matches Firebase SHA-1 for Google Sign-In)
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
         run: |
           if [ -f debug.keystore.base64 ]; then
             base64 -d debug.keystore.base64 > debug.keystore
+          elif [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d ' \n\r' | base64 -d > debug.keystore
           elif [ ! -f debug.keystore ]; then
+            echo "::warning::debug.keystore.base64 tidak ditemukan dan secret DEBUG_KEYSTORE_BASE64 belum diset. Membuat keystore baru (SHA-1 tidak akan cocok dengan Google Sign-In Firebase)."
             keytool -genkeypair -v \
               -keystore debug.keystore \
               -storepass android \
@@ -47,13 +52,22 @@ jobs:
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
+          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:" || true
 
-      - name: Restore google-services.json from GitHub Secret (optional)
+      - name: Restore and verify app/google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ] && [ ! -f app/google-services.json ]; then
-            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          if [ ! -f app/google-services.json ] && [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            if printf '%s' "$GOOGLE_SERVICES_JSON" | grep -q '"project_info"'; then
+              printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+            else
+              printf '%s' "$GOOGLE_SERVICES_JSON" | tr -d ' \n\r' | base64 -d > app/google-services.json
+            fi
+          fi
+          if [ ! -f app/google-services.json ]; then
+            echo "::error::app/google-services.json tidak ditemukan! Tambahkan isi file app/google-services.json dari AI Studio ke GitHub Repository Secrets dengan nama GOOGLE_SERVICES_JSON agar Google Sign-In, Firestore, dan Gemini AI berfungsi."
+            exit 1
           fi
 
       - name: Build Debug APK

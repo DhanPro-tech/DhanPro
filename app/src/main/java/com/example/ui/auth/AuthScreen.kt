@@ -85,16 +85,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
-private fun resolveDefaultWebClientId(context: Context): String? {
-    val resId = context.resources.getIdentifier(
-        "default_web_client_id",
-        "string",
-        context.packageName
-    )
-    if (resId == 0) return null
-    return runCatching { context.getString(resId) }.getOrNull()?.takeIf { it.isNotBlank() }
-}
-
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -110,8 +100,8 @@ fun attemptAutoSignIn(
         onAuthSuccess()
         return
     }
-    val clientId = resolveDefaultWebClientId(context)
-    if (clientId == null) {
+    val clientId = runCatching { context.getString(R.string.default_web_client_id) }.getOrNull()
+    if (clientId.isNullOrBlank()) {
         onUnauthenticated()
         return
     }
@@ -152,8 +142,8 @@ fun onGoogleSignInClicked(
         onAuthError("Konfigurasi Firebase (google-services.json) belum terpasang pada build APK ini.")
         return
     }
-    val clientId = resolveDefaultWebClientId(context)
-    if (clientId == null) {
+    val clientId = runCatching { context.getString(R.string.default_web_client_id) }.getOrNull()
+    if (clientId.isNullOrBlank()) {
         onAuthError("Konfigurasi Google Sign-In tidak ditemukan.")
         return
     }

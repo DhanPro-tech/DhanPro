@@ -362,7 +362,7 @@ class DhanProAiService {
         history: List<ChatMessageItem>,
         userPrompt: String
     ): String = withContext(Dispatchers.IO) {
-        val models = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")
+        val models = listOf("gemini-3.5-flash-lite", "gemini-4-hydrogen")
         var lastError: Exception? = null
 
         val contentsArray = JSONArray()

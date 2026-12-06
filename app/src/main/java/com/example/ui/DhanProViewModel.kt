@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -88,6 +89,9 @@ class DhanProViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), WorkspaceSettings())
 
     private fun <T> Flow<List<T>>.safeStateIn(): StateFlow<List<T>> = this
+        .onEach {
+            if (_syncError.value != null) _syncError.value = null
+        }
         .catch { error ->
             val firestoreError = generateSequence(error) { it.cause }
                 .filterIsInstance<FirebaseFirestoreException>()
