@@ -1,0 +1,6 @@
+{
+  "name": "DhanPro",
+  "description": "Personal productivity workspace with Modern Architectural Grid UI, Learning Roadmaps, Mind Mapping, Gemini AI Assistant, Notebook Notes, Schedule, Calendar, and Personal Wish Tree.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
