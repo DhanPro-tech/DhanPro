@@ -24,7 +24,9 @@ import com.example.ui.DhanProViewModel
 import com.example.ui.auth.AuthScreen
 import com.example.ui.theme.DhanProTheme
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
 
 class MainActivity : ComponentActivity() {
@@ -54,15 +56,22 @@ private fun DhanProRoot(
     settingsStore: WorkspaceSettingsStore
 ) {
     val context = LocalContext.current
-    var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+    val firebaseReady = remember(context) { FirebaseApp.getApps(context).isNotEmpty() }
+    var currentUser by remember {
+        mutableStateOf<FirebaseUser?>(if (firebaseReady) Firebase.auth.currentUser else null)
+    }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
-        }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose {
-            Firebase.auth.removeAuthStateListener(listener)
+    DisposableEffect(firebaseReady) {
+        if (!firebaseReady) {
+            onDispose {}
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { auth ->
+                currentUser = auth.currentUser
+            }
+            Firebase.auth.addAuthStateListener(listener)
+            onDispose {
+                Firebase.auth.removeAuthStateListener(listener)
+            }
         }
     }
 
@@ -70,7 +79,7 @@ private fun DhanProRoot(
     if (user == null) {
         AuthScreen(
             onAuthSuccess = {
-                currentUser = Firebase.auth.currentUser
+                currentUser = if (firebaseReady) Firebase.auth.currentUser else null
             }
         )
     } else {
