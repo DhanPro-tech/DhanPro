@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">DhanPro</string>
+    <string name="developer_email">daniproject110@gmail.com</string>
+    <string name="developer_footer_label">Developer</string>
 </resources>

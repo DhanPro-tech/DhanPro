@@ -46,6 +46,7 @@ import com.example.data.model.AiProviderMode
 import com.example.data.model.StorageMode
 import com.example.data.preferences.WorkspaceSettings
 import com.example.ui.components.BentoCard
+import com.example.ui.components.DeveloperFooter
 import com.example.ui.components.PrimaryActionButton
 import com.example.ui.components.SecondaryActionButton
 import com.example.ui.components.StatusBadge
@@ -382,6 +383,11 @@ fun SettingsCloudAiScreen(
                     }
                 }
             }
+        }
+
+        // 5. Developer Contact Footer
+        item {
+            DeveloperFooter(modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
         }
     }
 }

@@ -62,6 +62,7 @@ import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
+import com.example.ui.components.DeveloperFooter
 import com.example.ui.theme.DeepTealHero
 import com.example.ui.theme.DhanProTheme
 import com.example.ui.theme.EmeraldForest
@@ -471,6 +472,9 @@ fun AuthScreen(
                             )
                         }
                     }
+
+                    Spacer(Modifier.height(4.dp))
+                    DeveloperFooter(compact = true)
                 }
             }
         }

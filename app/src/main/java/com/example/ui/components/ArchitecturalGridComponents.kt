@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -57,12 +60,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.R
 import com.example.ui.theme.DhanProTheme
 import com.example.ui.theme.TabularMonoLarge
 import com.example.ui.theme.TabularMonoSmall
@@ -667,3 +673,66 @@ private fun FolderNameDialog(
         }
     )
 }
+
+/**
+ * Clean Tactile Developer Footer displaying the developer contact email.
+ * Tapping opens the user's email client safely via ACTION_SENDTO mailto URI.
+ */
+@Composable
+fun DeveloperFooter(
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
+) {
+    val context = LocalContext.current
+    val developerEmail = stringResource(R.string.developer_email)
+    val developerLabel = stringResource(R.string.developer_footer_label)
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = if (compact) 6.dp else 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "DhanPro • $developerLabel",
+            style = MaterialTheme.typography.labelSmall,
+            color = DhanProTheme.colors.textSecondary
+        )
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(DhanProTheme.colors.subtleSurface)
+                .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(50))
+                .clickable {
+                    runCatching {
+                        val intent = Intent(Intent.ACTION_SENDTO).apply {
+                            data = Uri.parse("mailto:$developerEmail")
+                            putExtra(Intent.EXTRA_SUBJECT, "DhanPro App Feedback")
+                        }
+                        context.startActivity(intent)
+                    }
+                }
+                .padding(horizontal = 12.dp, vertical = 7.dp)
+                .testTag("developer_email_footer"),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Email,
+                contentDescription = "Email Developer",
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(14.dp)
+            )
+            Text(
+                text = developerEmail,
+                style = TabularMonoSmall,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+

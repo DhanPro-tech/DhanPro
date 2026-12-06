@@ -69,6 +69,7 @@ import com.example.data.model.RoadmapNodeStatus
 import com.example.data.model.TodoItem
 import com.example.ui.DashboardMetrics
 import com.example.ui.components.BentoCard
+import com.example.ui.components.DeveloperFooter
 import com.example.ui.components.KpiBentoCard
 import com.example.ui.components.PrimaryActionButton
 import com.example.ui.components.StatusBadge
@@ -784,6 +785,11 @@ fun DashboardScreen(
                     }
                 }
             }
+        }
+
+        // 7. Developer Contact Footer
+        item {
+            DeveloperFooter(modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
         }
     }
 

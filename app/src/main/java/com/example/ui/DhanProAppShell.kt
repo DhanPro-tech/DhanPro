@@ -79,6 +79,7 @@ import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.model.StorageMode
 import com.example.ui.auth.signOutUser
+import com.example.ui.components.DeveloperFooter
 import com.example.ui.components.StatusBadge
 import com.example.ui.components.architecturalGridBackground
 import com.example.ui.screens.AiAssistantScreen
@@ -441,7 +442,8 @@ fun DhanProAppShell(
                 Text(
                     "DhanPro adalah ruang kerja produktivitas 100% personal dengan antarmuka Tactile Pastel Studio. " +
                         "Seluruh data Learning Roadmap, Mind Map, Catatan, Jadwal, Kalender, AI Assistant, dan Pohon Harapan " +
-                        "bersifat privat milik akun Anda sendiri dengan dukungan Cloud Firebase, Supabase opsional, dan cache lokal offline."
+                        "bersifat privat milik akun Anda sendiri dengan dukungan Cloud Firebase, Supabase opsional, dan cache lokal offline.\n\n" +
+                        "Kontak Developer: daniproject110@gmail.com"
                 )
             },
             confirmButton = {
@@ -759,6 +761,11 @@ private fun SidebarContent(
             onClick = onOpenAbout,
             testTag = "sidebar_about"
         )
+
+        Spacer(Modifier.height(10.dp))
+        HorizontalDivider(thickness = 1.dp, color = DhanProTheme.colors.border)
+        Spacer(Modifier.height(6.dp))
+        DeveloperFooter(compact = true)
     }
 }
 
