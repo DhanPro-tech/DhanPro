@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -21,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.CreateNewFolder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -50,9 +52,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,49 +68,27 @@ import com.example.ui.theme.TabularMonoLarge
 import com.example.ui.theme.TabularMonoSmall
 
 /**
- * Modern Architectural Grid background modifier: 24.dp precision grid + dot intersections
- * at 5% opacity. Zero radial neon glow, zero heavy noise, zero glassmorphism.
+ * Warm Editorial Dot-Matrix Journal Background: subtle tactile dot grid on a warm cloud-cream
+ * surface (inspired by clean digital planner & modern productivity studio aesthetics).
  */
 @Composable
 fun Modifier.architecturalGridBackground(
-    spacing: Dp = 24.dp
+    spacing: Dp = 22.dp
 ): Modifier {
     val bgColor = MaterialTheme.colorScheme.background
-    val gridColor = DhanProTheme.colors.gridLine
+    val dotColor = DhanProTheme.colors.gridLine
     return this
         .background(bgColor)
         .drawBehind {
             val stepPx = spacing.toPx()
             if (stepPx <= 0f) return@drawBehind
-            var x = 0f
-            while (x <= size.width) {
-                drawLine(
-                    color = gridColor,
-                    start = Offset(x, 0f),
-                    end = Offset(x, size.height),
-                    strokeWidth = 1f
-                )
-                x += stepPx
-            }
-            var y = 0f
-            while (y <= size.height) {
-                drawLine(
-                    color = gridColor,
-                    start = Offset(0f, y),
-                    end = Offset(size.width, y),
-                    strokeWidth = 1f
-                )
-                y += stepPx
-            }
-            // Subtle architectural intersection dots
-            val dotColor = gridColor.copy(alpha = (gridColor.alpha * 1.4f).coerceAtMost(0.08f))
-            var gx = stepPx
+            var gx = stepPx * 0.5f
             while (gx < size.width) {
-                var gy = stepPx
+                var gy = stepPx * 0.5f
                 while (gy < size.height) {
                     drawCircle(
                         color = dotColor,
-                        radius = 1.4f,
+                        radius = 1.6f,
                         center = Offset(gx, gy)
                     )
                     gy += stepPx
@@ -114,18 +99,19 @@ fun Modifier.architecturalGridBackground(
 }
 
 /**
- * Solid high-contrast architectural Bento Card (12.dp radius, 1.dp neutral border, flat 0.dp shadow).
+ * Soft tactile rounded Bento Card (20.dp radius, crisp 1.dp hairline border, clean solid or pastel fill).
  */
 @Composable
 fun BentoCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surface,
     borderColor: Color = DhanProTheme.colors.border,
+    cornerRadius: Dp = 20.dp,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(cornerRadius)
     Surface(
         modifier = modifier
             .clip(shape)
@@ -141,8 +127,7 @@ fun BentoCard(
 }
 
 /**
- * Primary Indigo CTA Button (8.dp radius). Strictly used once per screen for the main action.
- * Never duplicates '+' symbol when an Add icon is supplied.
+ * High-contrast Primary Pill CTA Button (Obsidian Ink / Indigo pill).
  */
 @Composable
 fun PrimaryActionButton(
@@ -150,19 +135,21 @@ fun PrimaryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    containerColor: Color = DhanProTheme.colors.inkPill,
+    contentColor: Color = DhanProTheme.colors.onInkPill
 ) {
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(50),
         colors = ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
+            containerColor = containerColor,
+            contentColor = contentColor
         ),
         elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)
     ) {
         if (icon != null) {
             Icon(
@@ -175,6 +162,7 @@ fun PrimaryActionButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -182,7 +170,7 @@ fun PrimaryActionButton(
 }
 
 /**
- * Neutral Secondary Outlined Button (8.dp radius, 1.dp neutral border).
+ * Clean Pill Secondary Outlined Button.
  */
 @Composable
 fun SecondaryActionButton(
@@ -196,13 +184,13 @@ fun SecondaryActionButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.height(48.dp),
-        shape = RoundedCornerShape(8.dp),
+        shape = RoundedCornerShape(50),
         border = BorderStroke(1.dp, DhanProTheme.colors.border),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = MaterialTheme.colorScheme.surface,
             contentColor = MaterialTheme.colorScheme.onSurface
         ),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
     ) {
         if (icon != null) {
             Icon(
@@ -216,6 +204,7 @@ fun SecondaryActionButton(
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -223,7 +212,7 @@ fun SecondaryActionButton(
 }
 
 /**
- * Compact 6.dp semantic badge.
+ * Rounded Pill Status Badge.
  */
 @Composable
 fun StatusBadge(
@@ -235,9 +224,9 @@ fun StatusBadge(
 ) {
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(50))
             .background(containerColor)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
@@ -252,6 +241,7 @@ fun StatusBadge(
         Text(
             text = text,
             style = TabularMonoSmall,
+            fontWeight = FontWeight.SemiBold,
             color = contentColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -260,8 +250,8 @@ fun StatusBadge(
 }
 
 /**
- * Uniform Dashboard KPI card: neutral surface & neutral 1.dp border (NEVER colorful neon borders).
- * Semantic accent is strictly limited to a 6.dp indicator dot.
+ * Tactile Pastel Overview KPI Card with smooth mini Canvas sparkline wave and bottom chevron
+ * (inspired by modern pastel productivity overview grids).
  */
 @Composable
 fun KpiBentoCard(
@@ -270,52 +260,96 @@ fun KpiBentoCard(
     subtitle: String,
     dotColor: Color,
     modifier: Modifier = Modifier,
+    pastelContainer: Color = MaterialTheme.colorScheme.surface,
+    sparklinePoints: List<Float> = listOf(0.35f, 0.85f, 0.28f, 0.72f, 0.55f, 0.90f),
     onClick: (() -> Unit)? = null
 ) {
     BentoCard(
         modifier = modifier,
-        contentPadding = PaddingValues(14.dp),
+        containerColor = pastelContainer,
+        borderColor = dotColor.copy(alpha = if (DhanProTheme.colors.isDark) 0.25f else 0.14f),
+        cornerRadius = 20.dp,
+        contentPadding = PaddingValues(16.dp),
         onClick = onClick
     ) {
         Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(6.dp)
-                    .clip(CircleShape)
-                    .background(dotColor)
-            )
             Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = DhanProTheme.colors.textSecondary,
+                text = value,
+                style = TabularMonoLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            // Mini smooth sparkline wave
+            Canvas(
+                modifier = Modifier
+                    .width(46.dp)
+                    .height(24.dp)
+            ) {
+                if (sparklinePoints.size < 2) return@Canvas
+                val stepX = size.width / (sparklinePoints.size - 1).toFloat()
+                val path = Path()
+                sparklinePoints.forEachIndexed { idx, v ->
+                    val x = idx * stepX
+                    val y = size.height * (1f - v.coerceIn(0.08f, 0.92f))
+                    if (idx == 0) {
+                        path.moveTo(x, y)
+                    } else {
+                        val prevX = (idx - 1) * stepX
+                        val prevY = size.height * (1f - sparklinePoints[idx - 1].coerceIn(0.08f, 0.92f))
+                        val midX = (prevX + x) / 2f
+                        path.cubicTo(midX, prevY, midX, y, x, y)
+                    }
+                }
+                drawPath(
+                    path = path,
+                    color = dotColor,
+                    style = Stroke(width = 4.2f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            text = value,
-            style = TabularMonoLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = DhanProTheme.colors.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Spacer(Modifier.height(12.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DhanProTheme.colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (onClick != null) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = DhanProTheme.colors.textSecondary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
     }
 }
 
 /**
- * Clean personal workspace empty state with 1 clear action button.
+ * Clean personal workspace empty state with soft pastel icon medallion and pill CTA.
  */
 @Composable
 fun EmptyWorkspaceState(
@@ -330,7 +364,8 @@ fun EmptyWorkspaceState(
 ) {
     BentoCard(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(24.dp)
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(28.dp)
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
@@ -338,32 +373,35 @@ fun EmptyWorkspaceState(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(DhanProTheme.colors.subtleSurface)
-                    .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(10.dp)),
+                    .size(58.dp)
+                    .clip(CircleShape)
+                    .background(DhanProTheme.colors.pastelLavender)
+                    .border(1.dp, DhanProTheme.colors.border, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = DhanProTheme.colors.textSecondary,
-                    modifier = Modifier.size(24.dp)
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(26.dp)
                 )
             }
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(16.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = DhanProTheme.colors.textSecondary
+                color = DhanProTheme.colors.textSecondary,
+                textAlign = TextAlign.Center
             )
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(18.dp))
             if (usePrimaryCta) {
                 PrimaryActionButton(
                     text = actionLabel,
@@ -390,8 +428,8 @@ data class FolderUiItem(
 )
 
 /**
- * Reusable FolderManager component isolated per module (Roadmap, Mind Map, Notes).
- * Supports "Semua", creating folders, renaming, and deleting custom folders.
+ * Reusable Pill FolderManagerBar isolated per module (Roadmap, Mind Map, Notes).
+ * High-contrast Ink Pill when selected, soft white pill when unselected.
  */
 @Composable
 fun FolderManagerBar(
@@ -535,25 +573,26 @@ private fun FolderChip(
     onMoreClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val bgColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-    val borderColor = if (selected) MaterialTheme.colorScheme.primary else DhanProTheme.colors.border
-    val textColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val bgColor = if (selected) DhanProTheme.colors.inkPill else MaterialTheme.colorScheme.surface
+    val borderColor = if (selected) DhanProTheme.colors.inkPill else DhanProTheme.colors.border
+    val textColor = if (selected) DhanProTheme.colors.onInkPill else MaterialTheme.colorScheme.onSurface
+    val badgeBg = if (selected) Color.White.copy(alpha = 0.18f) else DhanProTheme.colors.subtleSurface
 
     Row(
         modifier = modifier
             .height(48.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(50))
             .background(bgColor)
-            .border(1.dp, borderColor, RoundedCornerShape(8.dp))
+            .border(1.dp, borderColor, RoundedCornerShape(50))
             .clickable(onClick = onClick)
-            .padding(start = 12.dp, end = if (onMoreClick != null) 4.dp else 12.dp),
+            .padding(start = 14.dp, end = if (onMoreClick != null) 4.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(
             imageVector = Icons.Outlined.Folder,
             contentDescription = null,
-            tint = if (selected) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary,
+            tint = if (selected) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary,
             modifier = Modifier.size(16.dp)
         )
         Text(
@@ -563,20 +602,27 @@ private fun FolderChip(
             color = textColor,
             maxLines = 1
         )
-        Text(
-            text = count.toString(),
-            style = TabularMonoSmall,
-            color = DhanProTheme.colors.textSecondary
-        )
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(badgeBg)
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = count.toString(),
+                style = TabularMonoSmall,
+                color = if (selected) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary
+            )
+        }
         if (onMoreClick != null) {
             IconButton(
                 onClick = onMoreClick,
-                modifier = Modifier.size(36.dp)
+                modifier = Modifier.size(34.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.MoreVert,
                     contentDescription = "Opsi Folder $label",
-                    tint = DhanProTheme.colors.textSecondary,
+                    tint = if (selected) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -602,7 +648,7 @@ private fun FolderNameDialog(
                 onValueChange = { if (it.length <= 80) text = it },
                 label = { Text("Nama Folder") },
                 singleLine = true,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("folder_name_input")

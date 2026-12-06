@@ -1,6 +1,7 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -41,7 +43,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -50,12 +52,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
@@ -91,6 +91,7 @@ import com.example.ui.screens.ScheduleScreen
 import com.example.ui.screens.SettingsCloudAiScreen
 import com.example.ui.screens.WishTreeScreen
 import com.example.ui.theme.AmberWarning
+import com.example.ui.theme.DeepTealHero
 import com.example.ui.theme.DhanProTheme
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.ThemeMode
@@ -252,6 +253,7 @@ fun DhanProAppShell(
                 )
 
                 WorkspaceRoute.AI -> AiAssistantScreen(
+                    userDisplayName = userDisplayName,
                     sessions = chatSessions,
                     allMessages = chatMessages,
                     activeSessionId = activeChatSessionId,
@@ -343,6 +345,7 @@ fun DhanProAppShell(
         SidebarContent(
             currentRoute = currentRoute,
             themeMode = settings.themeMode,
+            userDisplayName = userDisplayName,
             onSelectRoute = { route ->
                 currentRoute = route
                 closeDrawer()
@@ -359,11 +362,10 @@ fun DhanProAppShell(
         val isExpanded = maxWidth >= 840.dp
 
         if (isExpanded) {
-            // Desktop / Tablet Permanent Architectural Sidebar Layout
             Row(modifier = Modifier.fillMaxSize()) {
                 Box(
                     modifier = Modifier
-                        .width(256.dp)
+                        .width(264.dp)
                         .fillMaxHeight()
                         .background(MaterialTheme.colorScheme.surface)
                         .border(1.dp, DhanProTheme.colors.border)
@@ -373,10 +375,12 @@ fun DhanProAppShell(
                 }
                 Scaffold(
                     modifier = Modifier.weight(1f),
+                    containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     topBar = {
-                        ArchitecturalTopBar(
+                        EditorialTopBar(
                             title = currentRoute.label,
+                            userInitial = userDisplayName.firstOrNull()?.uppercase() ?: "D",
                             showMenuButton = false,
                             onMenuClick = {},
                             badgeText = honestBadgeText,
@@ -389,23 +393,25 @@ fun DhanProAppShell(
                 }
             }
         } else {
-            // Mobile Drawer + Clean Bottom Navigation Bar
             ModalNavigationDrawer(
                 drawerState = drawerState,
                 drawerContent = {
                     ModalDrawerSheet(
                         drawerContainerColor = MaterialTheme.colorScheme.surface,
-                        modifier = Modifier.width(288.dp)
+                        drawerShape = RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp),
+                        modifier = Modifier.width(292.dp)
                     ) {
                         sidebarContent { scope.launch { drawerState.close() } }
                     }
                 }
             ) {
                 Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
                     snackbarHost = { SnackbarHost(snackbarHostState) },
                     topBar = {
-                        ArchitecturalTopBar(
+                        EditorialTopBar(
                             title = currentRoute.label,
+                            userInitial = userDisplayName.firstOrNull()?.uppercase() ?: "D",
                             showMenuButton = true,
                             onMenuClick = { scope.launch { drawerState.open() } },
                             badgeText = honestBadgeText,
@@ -414,43 +420,11 @@ fun DhanProAppShell(
                         )
                     },
                     bottomBar = {
-                        Column {
-                            HorizontalDivider(thickness = 1.dp, color = DhanProTheme.colors.border)
-                            NavigationBar(
-                                containerColor = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 0.dp,
-                                windowInsets = WindowInsets.navigationBars
-                            ) {
-                                bottomTabs.forEach { tab ->
-                                    val selected = currentRoute == tab
-                                    NavigationBarItem(
-                                        selected = selected,
-                                        onClick = { currentRoute = tab },
-                                        icon = {
-                                            Icon(
-                                                imageVector = if (selected) tab.filledIcon else tab.outlinedIcon,
-                                                contentDescription = tab.label
-                                            )
-                                        },
-                                        label = {
-                                            Text(
-                                                text = tab.label,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                maxLines = 1
-                                            )
-                                        },
-                                        colors = NavigationBarItemDefaults.colors(
-                                            selectedIconColor = MaterialTheme.colorScheme.primary,
-                                            selectedTextColor = MaterialTheme.colorScheme.primary,
-                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer,
-                                            unselectedIconColor = DhanProTheme.colors.textSecondary,
-                                            unselectedTextColor = DhanProTheme.colors.textSecondary
-                                        ),
-                                        modifier = Modifier.testTag("bottom_nav_${tab.routeId}")
-                                    )
-                                }
-                            }
-                        }
+                        FloatingPillBottomDock(
+                            tabs = bottomTabs,
+                            currentRoute = currentRoute,
+                            onSelectTab = { currentRoute = it }
+                        )
                     }
                 ) { padding ->
                     mainContent(Modifier.padding(padding))
@@ -465,7 +439,7 @@ fun DhanProAppShell(
             title = { Text("Tentang DhanPro") },
             text = {
                 Text(
-                    "DhanPro adalah ruang kerja produktivitas 100% personal dengan arsitektur Modern Architectural Grid. " +
+                    "DhanPro adalah ruang kerja produktivitas 100% personal dengan antarmuka Tactile Pastel Studio. " +
                         "Seluruh data Learning Roadmap, Mind Map, Catatan, Jadwal, Kalender, AI Assistant, dan Pohon Harapan " +
                         "bersifat privat milik akun Anda sendiri dengan dukungan Cloud Firebase, Supabase opsional, dan cache lokal offline."
                 )
@@ -477,62 +451,170 @@ fun DhanProAppShell(
     }
 }
 
+/**
+ * Floating Pill Bottom Navigation Dock (inspired by tactile floating navigation bars in references).
+ * Explicitly respects WindowInsets.navigationBars to prevent gesture pill overlap.
+ */
 @Composable
-private fun ArchitecturalTopBar(
+private fun FloatingPillBottomDock(
+    tabs: List<WorkspaceRoute>,
+    currentRoute: WorkspaceRoute,
+    onSelectTab: (WorkspaceRoute) -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.Transparent)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(32.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(1.dp, DhanProTheme.colors.border),
+            shadowElevation = 6.dp,
+            tonalElevation = 0.dp
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { tab ->
+                    val selected = currentRoute == tab
+                    val isCenterAi = tab == WorkspaceRoute.AI
+                    val pillBg = when {
+                        isCenterAi && selected -> MaterialTheme.colorScheme.primary
+                        isCenterAi -> DhanProTheme.colors.inkPill
+                        selected -> MaterialTheme.colorScheme.primaryContainer
+                        else -> Color.Transparent
+                    }
+                    val iconTint = when {
+                        isCenterAi -> if (selected) Color.White else DhanProTheme.colors.onInkPill
+                        selected -> MaterialTheme.colorScheme.primary
+                        else -> DhanProTheme.colors.textSecondary
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(48.dp)
+                            .padding(horizontal = 3.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(pillBg)
+                            .clickable { onSelectTab(tab) }
+                            .testTag("bottom_nav_${tab.routeId}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = if (selected) tab.filledIcon else tab.outlinedIcon,
+                                contentDescription = tab.label,
+                                tint = iconTint,
+                                modifier = Modifier.size(if (isCenterAi) 22.dp else 20.dp)
+                            )
+                            if (!isCenterAi) {
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = iconTint,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditorialTopBar(
     title: String,
+    userInitial: String,
     showMenuButton: Boolean,
     onMenuClick: () -> Unit,
     badgeText: String,
     isSynced: Boolean,
     onBadgeClick: () -> Unit
 ) {
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.background)
             .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(58.dp)
-                .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (showMenuButton) {
+            if (showMenuButton) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, DhanProTheme.colors.border),
+                    modifier = Modifier.size(44.dp)
+                ) {
                     IconButton(
                         onClick = onMenuClick,
                         modifier = Modifier.testTag("open_sidebar_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Menu,
+                            imageVector = Icons.Rounded.GridView,
                             contentDescription = "Buka Menu Navigasi",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-                Spacer(Modifier.width(4.dp))
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(DeepTealHero),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = userInitial,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
+
+            Column {
                 Text(
                     text = if (title == "Home") "DhanPro" else title,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
-
-            StatusBadge(
-                text = badgeText,
-                containerColor = if (isSynced) DhanProTheme.colors.successContainer else DhanProTheme.colors.warningContainer,
-                contentColor = if (isSynced) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
-                dotColor = if (isSynced) EmeraldSuccess else AmberWarning,
-                modifier = Modifier
-                    .clickable(onClick = onBadgeClick)
-                    .testTag("sync_status_badge")
-            )
         }
-        HorizontalDivider(thickness = 1.dp, color = DhanProTheme.colors.border)
+
+        StatusBadge(
+            text = badgeText,
+            containerColor = if (isSynced) DhanProTheme.colors.pastelMint else DhanProTheme.colors.pastelPeach,
+            contentColor = if (isSynced) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onTertiaryContainer,
+            dotColor = if (isSynced) EmeraldSuccess else AmberWarning,
+            modifier = Modifier
+                .clickable(onClick = onBadgeClick)
+                .testTag("sync_status_badge")
+        )
     }
 }
 
@@ -540,6 +622,7 @@ private fun ArchitecturalTopBar(
 private fun SidebarContent(
     currentRoute: WorkspaceRoute,
     themeMode: ThemeMode,
+    userDisplayName: String,
     onSelectRoute: (WorkspaceRoute) -> Unit,
     onSelectTheme: (ThemeMode) -> Unit,
     onOpenAbout: () -> Unit
@@ -563,41 +646,49 @@ private fun SidebarContent(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        // Brand Header
+        // Brand Profile Pill Header
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            modifier = Modifier.padding(bottom = 10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(DhanProTheme.colors.pastelLavender)
+                .padding(12.dp)
         ) {
             Box(
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.primary),
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(DeepTealHero),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "D",
+                    text = userDisplayName.firstOrNull()?.uppercase() ?: "D",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = Color.White
                 )
             }
             Column {
-                Text("DhanPro", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Personal Workspace",
+                    text = "DhanPro",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = userDisplayName.ifBlank { "Personal Workspace" },
                     style = MaterialTheme.typography.bodySmall,
                     color = DhanProTheme.colors.textSecondary
                 )
             }
         }
 
-        HorizontalDivider(thickness = 1.dp, color = DhanProTheme.colors.border)
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(6.dp))
 
         primaryModules.forEach { route ->
             SidebarNavItem(
@@ -625,7 +716,7 @@ private fun SidebarContent(
 
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "Tema",
+            text = "Tema Tampilan",
             style = MaterialTheme.typography.labelMedium,
             color = DhanProTheme.colors.textSecondary,
             modifier = Modifier.padding(horizontal = 8.dp)
@@ -633,27 +724,28 @@ private fun SidebarContent(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(50))
                 .background(DhanProTheme.colors.subtleSurface)
-                .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(8.dp))
-                .padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+                .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(50))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             ThemeMode.entries.forEach { mode ->
                 val active = themeMode == mode
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (active) DhanProTheme.colors.inkPill else Color.Transparent)
                         .clickable { onSelectTheme(mode) }
-                        .padding(vertical = 7.dp),
+                        .padding(vertical = 8.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = mode.label,
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (active) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary
                     )
                 }
             }
@@ -682,10 +774,10 @@ private fun SidebarNavItem(
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) DhanProTheme.colors.inkPill else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 14.dp)
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -693,14 +785,14 @@ private fun SidebarNavItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (selected) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary,
+            tint = if (selected) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary,
             modifier = Modifier.size(20.dp)
         )
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) DhanProTheme.colors.onInkPill else MaterialTheme.colorScheme.onSurface
         )
     }
 }

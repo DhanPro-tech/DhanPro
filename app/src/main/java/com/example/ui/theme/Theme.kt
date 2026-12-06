@@ -29,6 +29,16 @@ data class DhanProExtendedColors(
     val warning: Color,
     val warningContainer: Color,
     val gridLine: Color,
+    val pastelLavender: Color,
+    val pastelPeach: Color,
+    val pastelSky: Color,
+    val pastelMint: Color,
+    val pastelLemon: Color,
+    val pastelRose: Color,
+    val inkPill: Color,
+    val onInkPill: Color,
+    val heroCard: Color,
+    val onHeroCard: Color,
     val isDark: Boolean
 )
 
@@ -41,7 +51,17 @@ val LocalDhanProColors = staticCompositionLocalOf {
         successContainer = EmeraldContainerLight,
         warning = AmberWarning,
         warningContainer = AmberContainerLight,
-        gridLine = Color(0x0D0F172A),
+        gridLine = Color(0x1416181D),
+        pastelLavender = PastelLavenderLight,
+        pastelPeach = PastelPeachLight,
+        pastelSky = PastelSkyLight,
+        pastelMint = PastelMintLight,
+        pastelLemon = PastelLemonLight,
+        pastelRose = PastelRoseLight,
+        inkPill = ObsidianInk,
+        onInkPill = Color.White,
+        heroCard = DeepTealHero,
+        onHeroCard = Color.White,
         isDark = false
     )
 }
@@ -51,12 +71,12 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = IndigoContainerLight,
     onPrimaryContainer = IndigoPrimary,
-    secondary = EmeraldSuccess,
+    secondary = EmeraldForest,
     onSecondary = Color.White,
     secondaryContainer = EmeraldContainerLight,
     onSecondaryContainer = Color(0xFF065F46),
-    tertiary = AmberWarning,
-    onTertiary = Color(0xFF451A03),
+    tertiary = MarigoldAccent,
+    onTertiary = Color(0xFF3A1E00),
     tertiaryContainer = AmberContainerLight,
     onTertiaryContainer = Color(0xFF92400E),
     error = RoseError,
@@ -77,13 +97,13 @@ private val DarkColorScheme = darkColorScheme(
     primary = IndigoPrimaryDark,
     onPrimary = Color.White,
     primaryContainer = IndigoContainerDark,
-    onPrimaryContainer = Color(0xFFC7D2FE),
+    onPrimaryContainer = Color(0xFFD0D4FF),
     secondary = EmeraldSuccess,
     onSecondary = Color(0xFF022C22),
     secondaryContainer = EmeraldContainerDark,
     onSecondaryContainer = Color(0xFFA7F3D0),
-    tertiary = AmberWarning,
-    onTertiary = Color(0xFF451A03),
+    tertiary = MarigoldAccent,
+    onTertiary = Color(0xFF3A1E00),
     tertiaryContainer = AmberContainerDark,
     onTertiaryContainer = Color(0xFFFDE68A),
     error = RoseError,
@@ -101,11 +121,11 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 val DhanProShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(12.dp),
-    extraLarge = RoundedCornerShape(16.dp)
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable
@@ -129,7 +149,17 @@ fun DhanProTheme(
             successContainer = EmeraldContainerDark,
             warning = AmberWarning,
             warningContainer = AmberContainerDark,
-            gridLine = Color(0x0DF1F5F9), // ~5% crisp architectural dot/grid line
+            gridLine = Color(0x14F4F5F7),
+            pastelLavender = PastelLavenderDark,
+            pastelPeach = PastelPeachDark,
+            pastelSky = PastelSkyDark,
+            pastelMint = PastelMintDark,
+            pastelLemon = PastelLemonDark,
+            pastelRose = PastelRoseDark,
+            inkPill = Color(0xFFF4F5F7),
+            onInkPill = ObsidianInk,
+            heroCard = DeepTealHeroDark,
+            onHeroCard = Color.White,
             isDark = true
         )
     } else {
@@ -141,7 +171,17 @@ fun DhanProTheme(
             successContainer = EmeraldContainerLight,
             warning = AmberWarning,
             warningContainer = AmberContainerLight,
-            gridLine = Color(0x0D0F172A), // ~5% crisp architectural dot/grid line
+            gridLine = Color(0x1416181D),
+            pastelLavender = PastelLavenderLight,
+            pastelPeach = PastelPeachLight,
+            pastelSky = PastelSkyLight,
+            pastelMint = PastelMintLight,
+            pastelLemon = PastelLemonLight,
+            pastelRose = PastelRoseLight,
+            inkPill = ObsidianInk,
+            onInkPill = Color.White,
+            heroCard = DeepTealHero,
+            onHeroCard = Color.White,
             isDark = false
         )
     }

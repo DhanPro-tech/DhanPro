@@ -177,24 +177,24 @@ fun CalendarScreen(
 
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(50))
                             .background(DhanProTheme.colors.subtleSurface)
-                            .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(8.dp))
-                            .padding(2.dp)
+                            .padding(3.dp)
                     ) {
                         CalendarViewMode.entries.forEach { m ->
                             val active = viewMode == m
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(if (active) DhanProTheme.colors.inkPill else Color.Transparent)
                                     .clickable { viewMode = m }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Text(
                                     text = m.label,
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (active) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary
+                                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (active) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary
                                 )
                             }
                         }
@@ -475,19 +475,6 @@ private fun CalendarDayCell(
     Box(
         modifier = modifier
             .height(48.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(
-                when {
-                    isSelected -> MaterialTheme.colorScheme.primary
-                    isToday -> MaterialTheme.colorScheme.primaryContainer
-                    else -> Color.Transparent
-                }
-            )
-            .border(
-                width = if (isToday && !isSelected) 1.dp else 0.dp,
-                color = if (isToday && !isSelected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                shape = RoundedCornerShape(8.dp)
-            )
             .then(if (iso != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
     ) {
@@ -496,19 +483,33 @@ private fun CalendarDayCell(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                Text(
-                    text = dayNumber,
-                    style = TabularMonoSmall,
-                    fontWeight = if (isSelected || isToday) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
-                )
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                isSelected -> DhanProTheme.colors.inkPill
+                                isToday -> DhanProTheme.colors.pastelPeach
+                                else -> Color.Transparent
+                            }
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = dayNumber,
+                        style = TabularMonoSmall,
+                        fontWeight = if (isSelected || isToday) FontWeight.ExtraBold else FontWeight.Medium,
+                        color = if (isSelected) DhanProTheme.colors.onInkPill else MaterialTheme.colorScheme.onSurface
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                     if (hasTodo) {
                         Box(
                             Modifier
                                 .size(5.dp)
                                 .clip(CircleShape)
-                                .background(if (isSelected) Color.White else AmberWarning)
+                                .background(AmberWarning)
                         )
                     }
                     if (hasEvent) {
@@ -516,7 +517,7 @@ private fun CalendarDayCell(
                             Modifier
                                 .size(5.dp)
                                 .clip(CircleShape)
-                                .background(if (isSelected) Color.White else EmeraldSuccess)
+                                .background(EmeraldSuccess)
                         )
                     }
                     if (hasMilestone) {
@@ -524,7 +525,7 @@ private fun CalendarDayCell(
                             Modifier
                                 .size(5.dp)
                                 .clip(CircleShape)
-                                .background(if (isSelected) Color.White else IndigoPrimary)
+                                .background(IndigoPrimary)
                         )
                     }
                 }

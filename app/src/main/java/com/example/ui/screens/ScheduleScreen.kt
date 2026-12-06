@@ -148,13 +148,17 @@ fun ScheduleScreen(
             }
         }
 
-        // Week Strip (Sen-Min) with per-day task count indicators
+        // Tall Ink-Pill Week Strip (Sen-Min) matching Reference 5
         if (!reminderFilterOnly) {
             item {
-                BentoCard(contentPadding = PaddingValues(12.dp)) {
+                BentoCard(
+                    cornerRadius = 24.dp,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 14.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         weekSlots.forEach { slot ->
                             val isSelected = selectedDate == slot.isoDate
@@ -163,28 +167,31 @@ fun ScheduleScreen(
 
                             Column(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .width(44.dp)
+                                    .clip(RoundedCornerShape(24.dp))
                                     .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary
-                                        else if (slot.isToday) MaterialTheme.colorScheme.primaryContainer
-                                        else Color.Transparent
+                                        when {
+                                            isSelected -> DhanProTheme.colors.inkPill
+                                            slot.isToday -> DhanProTheme.colors.pastelPeach
+                                            else -> Color.Transparent
+                                        }
                                     )
                                     .clickable { selectedDate = slot.isoDate }
-                                    .padding(horizontal = 8.dp, vertical = 8.dp)
+                                    .padding(vertical = 10.dp)
                                     .testTag("week_strip_${slot.isoDate}"),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
-                                    text = slot.dayShort,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (isSelected) Color.White else DhanProTheme.colors.textSecondary
-                                )
                                 Text(
                                     text = slot.dayNumber,
                                     style = TabularMonoSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = if (isSelected) DhanProTheme.colors.onInkPill else MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = slot.dayShort,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = if (isSelected) DhanProTheme.colors.onInkPill.copy(alpha = 0.78f) else DhanProTheme.colors.textSecondary
                                 )
                                 Box(
                                     modifier = Modifier
@@ -194,7 +201,7 @@ fun ScheduleScreen(
                                             when {
                                                 countForDay == 0 -> Color.Transparent
                                                 pendingForDay == 0 -> EmeraldSuccess
-                                                isSelected -> Color.White
+                                                isSelected -> DhanProTheme.colors.onInkPill
                                                 else -> MaterialTheme.colorScheme.primary
                                             }
                                         )
@@ -249,27 +256,28 @@ private fun FilterPill(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) DhanProTheme.colors.inkPill else MaterialTheme.colorScheme.surface)
             .border(
                 1.dp,
-                if (selected) MaterialTheme.colorScheme.primary else DhanProTheme.colors.border,
-                RoundedCornerShape(8.dp)
+                if (selected) DhanProTheme.colors.inkPill else DhanProTheme.colors.border,
+                RoundedCornerShape(50)
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 9.dp)
     ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary
         )
     }
 }
 
 /**
- * Active task card uses solid neutral surface with a crisp 3.dp left Indigo accent bar
- * (NEVER full purple card fill — preserves high contrast for all badges and copy).
+ * Time-slotted Vertical Timeline Card with left connector rail and pastel-tinted rounded card
+ * (inspired by References 3, 5, and 7).
  */
 @Composable
 private fun TimelineTodoCard(
@@ -290,10 +298,17 @@ private fun TimelineTodoCard(
             AmberWarning
         )
         TodoPriority.LOW -> Triple(
-            DhanProTheme.colors.subtleSurface,
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
             DhanProTheme.colors.textSecondary,
             DhanProTheme.colors.textSecondary
         )
+    }
+
+    val cardTint = when {
+        todo.completed -> DhanProTheme.colors.subtleSurface
+        priority == TodoPriority.HIGH -> DhanProTheme.colors.pastelLavender
+        priority == TodoPriority.MEDIUM -> DhanProTheme.colors.pastelPeach
+        else -> DhanProTheme.colors.pastelMint
     }
 
     val daysLeft = remember(todo.dueDate) { WorkspaceDateUtils.daysUntil(todo.dueDate) }
@@ -306,33 +321,60 @@ private fun TimelineTodoCard(
         else -> "H-$daysLeft"
     }
 
-    val stripeColor = if (todo.completed) EmeraldSuccess else MaterialTheme.colorScheme.primary
+    val railAccent = if (todo.completed) EmeraldSuccess else MaterialTheme.colorScheme.primary
 
-    Surface(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .height(IntrinsicSize.Min)
             .testTag("todo_card_${todo.id}"),
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, DhanProTheme.colors.border),
-        shadowElevation = 0.dp
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Row(
+        // Left Timeline Rail (Time + Circular Node + Vertical Line)
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Min)
+                .width(50.dp)
+                .fillMaxHeight()
+                .padding(top = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Crisp 3.dp architectural accent stripe on the left edge
+            Text(
+                text = todo.timeSlot.ifBlank { "—" },
+                style = TabularMonoSmall,
+                fontWeight = FontWeight.Bold,
+                color = DhanProTheme.colors.textSecondary,
+                maxLines = 1
+            )
+            Spacer(Modifier.height(6.dp))
             Box(
                 modifier = Modifier
-                    .width(3.dp)
-                    .fillMaxHeight()
-                    .background(stripeColor)
+                    .size(12.dp)
+                    .clip(CircleShape)
+                    .background(if (todo.completed) EmeraldSuccess else MaterialTheme.colorScheme.surface)
+                    .border(2.5.dp, railAccent, CircleShape)
             )
+            Box(
+                modifier = Modifier
+                    .width(2.dp)
+                    .weight(1f)
+                    .padding(top = 4.dp)
+                    .background(DhanProTheme.colors.border)
+            )
+        }
+
+        // Right Pastel Rounded Task Block
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(20.dp)),
+            shape = RoundedCornerShape(20.dp),
+            color = cardTint,
+            border = androidx.compose.foundation.BorderStroke(1.dp, DhanProTheme.colors.border),
+            shadowElevation = 0.dp
+        ) {
             Row(
                 modifier = Modifier
-                    .weight(1f)
+                    .fillMaxWidth()
                     .padding(horizontal = 10.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.Top
             ) {
@@ -351,21 +393,35 @@ private fun TimelineTodoCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = todo.timeSlot.ifBlank { "Fleksibel" },
-                            style = TabularMonoSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
                         StatusBadge(
                             text = countdownLabel,
-                            containerColor = if (todo.completed) DhanProTheme.colors.successContainer else DhanProTheme.colors.subtleSurface,
-                            contentColor = if (todo.completed) MaterialTheme.colorScheme.onSecondaryContainer else DhanProTheme.colors.textSecondary
+                            containerColor = if (todo.completed) DhanProTheme.colors.pastelMint else MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                            contentColor = if (todo.completed) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
                         )
+                        if (todo.reminderTime.isNotBlank()) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Alarm,
+                                    contentDescription = "Pengingat",
+                                    tint = AmberWarning,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = todo.reminderTime,
+                                    style = TabularMonoSmall,
+                                    color = DhanProTheme.colors.textSecondary
+                                )
+                            }
+                        }
                     }
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         text = todo.title,
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color = if (todo.completed) DhanProTheme.colors.textSecondary else MaterialTheme.colorScheme.onSurface,
                         textDecoration = if (todo.completed) TextDecoration.LineThrough else TextDecoration.None
                     )
@@ -393,27 +449,9 @@ private fun TimelineTodoCard(
                         if (todo.category.isNotBlank()) {
                             StatusBadge(
                                 text = todo.category,
-                                containerColor = DhanProTheme.colors.subtleSurface,
+                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
                                 contentColor = DhanProTheme.colors.textSecondary
                             )
-                        }
-                        if (todo.reminderTime.isNotBlank()) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Alarm,
-                                    contentDescription = "Pengingat",
-                                    tint = AmberWarning,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Text(
-                                    text = todo.reminderTime,
-                                    style = TabularMonoSmall,
-                                    color = DhanProTheme.colors.textSecondary
-                                )
-                            }
                         }
                     }
                 }

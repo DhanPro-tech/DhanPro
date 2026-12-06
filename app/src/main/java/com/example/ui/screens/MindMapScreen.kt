@@ -51,6 +51,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -331,14 +332,14 @@ private fun MindMapCanvasEditor(
             }
         }
 
-        // Interactive zoom/pan Mind Map canvas
+        // Interactive zoom/pan Mind Map canvas with tactile pill nodes
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(12.dp))
+                .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(24.dp))
                 .onSizeChanged { canvasSize = it }
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, gestureZoom, _ ->
@@ -358,8 +359,19 @@ private fun MindMapCanvasEditor(
                         translationY = panOffset.y
                     )
             ) {
-                val borderLineColor = DhanProTheme.colors.border
+                val dotGuideColor = DhanProTheme.colors.gridLine
                 Canvas(modifier = Modifier.fillMaxSize()) {
+                    // Subtle dot-grid inside mind map canvas
+                    val step = 28.dp.toPx()
+                    var gx = step
+                    while (gx < size.width) {
+                        var gy = step
+                        while (gy < size.height) {
+                            drawCircle(dotGuideColor, radius = 1.6f, center = Offset(gx, gy))
+                            gy += step
+                        }
+                        gx += step
+                    }
                     val mapById = nodes.associateBy { it.id }
                     nodes.forEach { node ->
                         val parent = mapById[node.parentId] ?: return@forEach
@@ -372,51 +384,53 @@ private fun MindMapCanvasEditor(
                         }
                         drawPath(
                             path = path,
-                            color = accentToColor(node.accentEnum()).copy(alpha = 0.65f),
-                            style = Stroke(width = 3.5f, cap = StrokeCap.Round)
+                            color = accentToColor(node.accentEnum()).copy(alpha = 0.72f),
+                            style = Stroke(
+                                width = 4f,
+                                cap = StrokeCap.Round,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
+                            )
                         )
                     }
-                    // Subtle crosshair guide
-                    drawLine(
-                        color = borderLineColor.copy(alpha = 0.35f),
-                        start = Offset(size.width / 2f, 0f),
-                        end = Offset(size.width / 2f, size.height),
-                        strokeWidth = 1f
-                    )
                 }
 
                 nodes.forEach { node ->
                     val isRoot = node.parentId.isBlank()
                     val isSelected = node.id == selectedNodeId
                     val accent = accentToColor(node.accentEnum())
-                    val chipWidthPx = with(density) { (if (isRoot) 136.dp else 118.dp).toPx() }
-                    val chipHeightPx = with(density) { 44.dp.toPx() }
+                    val pastelFill = when (node.accentEnum()) {
+                        MindMapAccent.INDIGO -> DhanProTheme.colors.pastelLavender
+                        MindMapAccent.EMERALD -> DhanProTheme.colors.pastelMint
+                        MindMapAccent.AMBER -> DhanProTheme.colors.pastelPeach
+                        MindMapAccent.SLATE -> DhanProTheme.colors.pastelSky
+                        MindMapAccent.ROSE -> DhanProTheme.colors.pastelRose
+                    }
+                    val chipWidthPx = with(density) { (if (isRoot) 144.dp else 124.dp).toPx() }
+                    val chipHeightPx = with(density) { 46.dp.toPx() }
                     val posX = (node.x * canvasSize.width - chipWidthPx / 2f).roundToInt()
                     val posY = (node.y * canvasSize.height - chipHeightPx / 2f).roundToInt()
 
                     Box(
                         modifier = Modifier
                             .offset { IntOffset(posX, posY) }
-                            .width(if (isRoot) 136.dp else 118.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                if (isRoot) accent else MaterialTheme.colorScheme.surface
-                            )
+                            .width(if (isRoot) 144.dp else 124.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (isRoot) DhanProTheme.colors.inkPill else pastelFill)
                             .border(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) accent else accent.copy(alpha = 0.55f),
-                                shape = RoundedCornerShape(8.dp)
+                                width = if (isSelected) 2.5.dp else 1.5.dp,
+                                color = if (isRoot) DhanProTheme.colors.inkPill else accent,
+                                shape = RoundedCornerShape(50)
                             )
                             .clickable { selectedNodeId = node.id }
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                            .padding(horizontal = 14.dp, vertical = 10.dp)
                             .testTag("mindmap_node_${node.id}"),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = node.text,
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isRoot) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isRoot) Color.White else MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isRoot) DhanProTheme.colors.onInkPill else MaterialTheme.colorScheme.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )

@@ -242,7 +242,7 @@ fun NotesScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(8.dp),
+                shape = RoundedCornerShape(50),
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("notes_search_input")
@@ -335,11 +335,14 @@ private fun NotebookCard(
     onOpen: () -> Unit,
     onTogglePin: () -> Unit
 ) {
+    val cardBg = paperColorValue(note.paperColorEnum())
     BentoCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("note_card_${note.id}"),
-        containerColor = paperColorValue(note.paperColorEnum()),
+        containerColor = cardBg,
+        cornerRadius = 22.dp,
+        contentPadding = PaddingValues(18.dp),
         onClick = onOpen
     ) {
         Row(
@@ -352,22 +355,23 @@ private fun NotebookCard(
                     if (note.category.isNotBlank()) {
                         StatusBadge(
                             text = note.category,
-                            containerColor = DhanProTheme.colors.subtleSurface,
-                            contentColor = DhanProTheme.colors.textSecondary
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     if (folderName != null) {
                         StatusBadge(
                             text = folderName,
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.primary
+                            containerColor = DhanProTheme.colors.inkPill,
+                            contentColor = DhanProTheme.colors.onInkPill
                         )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
                     text = note.title,
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }
@@ -393,12 +397,13 @@ private fun NotebookCard(
         }
 
         if (note.checklist.isNotEmpty()) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
             val done = note.checklist.count { it.checked }
-            Text(
-                text = "Checklist: $done/${note.checklist.size} selesai",
-                style = TabularMonoSmall,
-                color = EmeraldSuccess
+            StatusBadge(
+                text = "Checklist $done/${note.checklist.size}",
+                containerColor = DhanProTheme.colors.pastelMint,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                dotColor = EmeraldSuccess
             )
         }
 
@@ -414,15 +419,15 @@ private fun NotebookCard(
                         contentDescription = "Lampiran foto catatan",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
-                            .size(64.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(8.dp))
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(14.dp))
                     )
                 }
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
             text = WorkspaceDateUtils.formatShortDate(note.updatedAt?.toDate()?.time),
             style = TabularMonoSmall,

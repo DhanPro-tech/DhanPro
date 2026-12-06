@@ -30,7 +30,9 @@ import androidx.compose.material.icons.outlined.AccountTree
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -53,7 +55,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -207,30 +212,35 @@ fun LearningRoadmapScreen(
                 val completed = nodes.count { it.statusEnum() == RoadmapNodeStatus.COMPLETED }
                 val progress = if (nodes.isEmpty()) 0f else completed.toFloat() / nodes.size.toFloat()
                 val folderName = folders.firstOrNull { it.id == roadmap.folderId }?.name
+                val pctInt = (progress * 100).toInt()
+                val ringColor = if (pctInt >= 100) EmeraldSuccess else MaterialTheme.colorScheme.primary
+                val trackColor = DhanProTheme.colors.subtleSurface
 
                 BentoCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("roadmap_card_${roadmap.id}"),
+                    cornerRadius = 22.dp,
                     onClick = { activeRoadmapId = roadmap.id }
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Top
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             if (folderName != null) {
                                 StatusBadge(
                                     text = folderName,
-                                    containerColor = DhanProTheme.colors.subtleSurface,
-                                    contentColor = DhanProTheme.colors.textSecondary
+                                    containerColor = DhanProTheme.colors.pastelLavender,
+                                    contentColor = MaterialTheme.colorScheme.primary
                                 )
                                 Spacer(Modifier.height(6.dp))
                             }
                             Text(
                                 text = roadmap.title,
                                 style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             if (roadmap.description.isNotBlank()) {
@@ -243,6 +253,44 @@ fun LearningRoadmapScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        // Mini circular progress ring badge
+                        Box(
+                            modifier = Modifier.size(50.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Canvas(modifier = Modifier.fillMaxSize()) {
+                                val sw = 5.dp.toPx()
+                                val inset = sw / 2f
+                                val arcSize = Size(size.width - sw, size.height - sw)
+                                drawArc(
+                                    color = trackColor,
+                                    startAngle = 0f,
+                                    sweepAngle = 360f,
+                                    useCenter = false,
+                                    topLeft = Offset(inset, inset),
+                                    size = arcSize,
+                                    style = Stroke(width = sw, cap = StrokeCap.Round)
+                                )
+                                if (progress > 0f) {
+                                    drawArc(
+                                        color = ringColor,
+                                        startAngle = -90f,
+                                        sweepAngle = (progress * 360f).coerceAtLeast(12f),
+                                        useCenter = false,
+                                        topLeft = Offset(inset, inset),
+                                        size = arcSize,
+                                        style = Stroke(width = sw, cap = StrokeCap.Round)
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "$pctInt%",
+                                style = TabularMonoSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
                         }
                         IconButton(onClick = { onDeleteRoadmap(roadmap.id) }) {
                             Icon(
@@ -258,35 +306,20 @@ fun LearningRoadmapScreen(
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        StatusBadge(
+                            text = "${nodes.size} tahap • $completed selesai",
+                            containerColor = DhanProTheme.colors.pastelMint,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
                         Text(
-                            text = "${nodes.size} node • $completed selesai",
+                            text = WorkspaceDateUtils.formatShortDate(roadmap.updatedAt?.toDate()?.time),
                             style = TabularMonoSmall,
                             color = DhanProTheme.colors.textSecondary
                         )
-                        Text(
-                            text = "${(progress * 100).toInt()}%",
-                            style = TabularMonoSmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
                     }
-                    Spacer(Modifier.height(6.dp))
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(5.dp)
-                            .clip(CircleShape),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = DhanProTheme.colors.subtleSurface
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = "Diperbarui ${WorkspaceDateUtils.formatShortDate(roadmap.updatedAt?.toDate()?.time)}",
-                        style = TabularMonoSmall,
-                        color = DhanProTheme.colors.textSecondary
-                    )
                 }
             }
         }
@@ -359,7 +392,13 @@ private fun RoadmapCanvasView(
             )
         }
 
-        BentoCard(contentPadding = PaddingValues(14.dp)) {
+        // Learning Plan Header + 3 Tactile Pastel Summary Tiles (Total / Selesai / Berjalan)
+        val inProgressCount = nodes.count { it.statusEnum() == RoadmapNodeStatus.IN_PROGRESS }
+        val upcomingCount = nodes.size - completedCount - inProgressCount
+        BentoCard(
+            cornerRadius = 22.dp,
+            contentPadding = PaddingValues(16.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -369,6 +408,7 @@ private fun RoadmapCanvasView(
                     Text(
                         text = roadmap.title,
                         style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (roadmap.description.isNotBlank()) {
@@ -380,15 +420,39 @@ private fun RoadmapCanvasView(
                     }
                 }
                 StatusBadge(
-                    text = "$pct% Selesai",
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.primary
+                    text = "$pct%",
+                    containerColor = DhanProTheme.colors.inkPill,
+                    contentColor = DhanProTheme.colors.onInkPill
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                RoadmapStatPill(
+                    count = nodes.size,
+                    label = "Total",
+                    bg = DhanProTheme.colors.pastelSky,
+                    modifier = Modifier.weight(1f)
+                )
+                RoadmapStatPill(
+                    count = completedCount,
+                    label = "Selesai",
+                    bg = DhanProTheme.colors.pastelMint,
+                    modifier = Modifier.weight(1f)
+                )
+                RoadmapStatPill(
+                    count = inProgressCount + upcomingCount,
+                    label = "Mendatang",
+                    bg = DhanProTheme.colors.pastelPeach,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
 
-        // Interactive branching learning map with curved Indigo connectors
-        val connectorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+        // Interactive Winding Dotted-Curve Learning Journey Path
+        val connectorColor = EmeraldSuccess.copy(alpha = 0.72f)
         if (nodes.isEmpty()) {
             EmptyWorkspaceState(
                 icon = Icons.Outlined.AccountTree,
@@ -408,19 +472,17 @@ private fun RoadmapCanvasView(
                 verticalArrangement = Arrangement.spacedBy(0.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                // Render root nodes and their nested branches cleanly with curved Bézier connectors
                 val orderedTree = buildOrderedTree(childrenByParent, "", 0)
                 items(orderedTree, key = { it.first.id }) { (node, depth) ->
                     Column(modifier = Modifier.fillMaxWidth()) {
                         if (depth > 0 || node != orderedTree.first().first) {
-                            // Smooth curved architectural connector between stages
                             Canvas(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(26.dp)
+                                    .height(30.dp)
                             ) {
-                                val startX = (28.dp + 20.dp * (depth - 1).coerceAtLeast(0)).toPx()
-                                val endX = (28.dp + 20.dp * depth).toPx()
+                                val startX = (32.dp + 20.dp * (depth - 1).coerceAtLeast(0)).toPx()
+                                val endX = (32.dp + 20.dp * depth).toPx()
                                 val path = Path().apply {
                                     moveTo(startX, 0f)
                                     cubicTo(
@@ -432,8 +494,13 @@ private fun RoadmapCanvasView(
                                 drawPath(
                                     path = path,
                                     color = connectorColor,
-                                    style = Stroke(width = 3.5f, cap = StrokeCap.Round)
+                                    style = Stroke(
+                                        width = 4.5f,
+                                        cap = StrokeCap.Round,
+                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                                    )
                                 )
+                                drawCircle(color = connectorColor, radius = 5f, center = Offset(endX, size.height - 2f))
                             }
                         }
 
@@ -445,15 +512,19 @@ private fun RoadmapCanvasView(
                                 DhanProTheme.colors.textSecondary
                             )
                             RoadmapNodeStatus.IN_PROGRESS -> Triple(
-                                DhanProTheme.colors.warningContainer,
+                                DhanProTheme.colors.pastelPeach,
                                 MaterialTheme.colorScheme.onTertiaryContainer,
                                 AmberWarning
                             )
                             RoadmapNodeStatus.COMPLETED -> Triple(
-                                DhanProTheme.colors.successContainer,
+                                DhanProTheme.colors.pastelMint,
                                 MaterialTheme.colorScheme.onSecondaryContainer,
                                 EmeraldSuccess
                             )
+                        }
+                        val cardContainer = when (status) {
+                            RoadmapNodeStatus.IN_PROGRESS -> DhanProTheme.colors.pastelLavender
+                            else -> MaterialTheme.colorScheme.surface
                         }
 
                         Row(
@@ -465,65 +536,120 @@ private fun RoadmapCanvasView(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("roadmap_node_${node.id}"),
-                                borderColor = if (status == RoadmapNodeStatus.COMPLETED) EmeraldSuccess.copy(alpha = 0.6f)
-                                else DhanProTheme.colors.border,
+                                containerColor = cardContainer,
+                                cornerRadius = 22.dp,
+                                borderColor = when (status) {
+                                    RoadmapNodeStatus.COMPLETED -> EmeraldSuccess.copy(alpha = 0.55f)
+                                    RoadmapNodeStatus.IN_PROGRESS -> MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                                    RoadmapNodeStatus.NOT_STARTED -> DhanProTheme.colors.border
+                                },
                                 onClick = { selectedNode = node }
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = node.title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        if (node.summary.isNotBlank()) {
+                                            Spacer(Modifier.height(4.dp))
+                                            Text(
+                                                text = node.summary,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = DhanProTheme.colors.textSecondary,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    // Tactile circular status emblem (check / play / pending)
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                when (status) {
+                                                    RoadmapNodeStatus.COMPLETED -> DhanProTheme.colors.inkPill
+                                                    RoadmapNodeStatus.IN_PROGRESS -> MaterialTheme.colorScheme.primary
+                                                    RoadmapNodeStatus.NOT_STARTED -> DhanProTheme.colors.subtleSurface
+                                                }
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        when (status) {
+                                            RoadmapNodeStatus.COMPLETED -> Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = "Selesai",
+                                                tint = DhanProTheme.colors.onInkPill,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            RoadmapNodeStatus.IN_PROGRESS -> Icon(
+                                                imageVector = Icons.Rounded.PlayArrow,
+                                                contentDescription = "Sedang Berjalan",
+                                                tint = Color.White,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            RoadmapNodeStatus.NOT_STARTED -> Box(
+                                                modifier = Modifier
+                                                    .size(10.dp)
+                                                    .clip(CircleShape)
+                                                    .border(2.dp, DhanProTheme.colors.textSecondary, CircleShape)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Spacer(Modifier.height(10.dp))
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    StatusBadge(
-                                        text = status.label,
-                                        containerColor = badgeBg,
-                                        contentColor = badgeFg,
-                                        dotColor = dotColor
-                                    )
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        StatusBadge(
+                                            text = status.label,
+                                            containerColor = badgeBg,
+                                            contentColor = badgeFg,
+                                            dotColor = dotColor
+                                        )
                                         if (node.milestoneDate.isNotBlank()) {
                                             Text(
                                                 text = node.milestoneDate,
                                                 style = TabularMonoSmall,
                                                 color = DhanProTheme.colors.textSecondary
                                             )
-                                            Spacer(Modifier.width(8.dp))
-                                        }
-                                        TextButton(
-                                            onClick = {
-                                                addChildParentId = node.id
-                                                showAddNodeDialog = true
-                                            },
-                                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Add,
-                                                contentDescription = "Tambah Cabang",
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                            Spacer(Modifier.width(2.dp))
-                                            Text("Cabang", style = MaterialTheme.typography.labelMedium)
                                         }
                                     }
+                                    TextButton(
+                                        onClick = {
+                                            addChildParentId = node.id
+                                            showAddNodeDialog = true
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Add,
+                                            contentDescription = "Tambah Cabang",
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(Modifier.width(2.dp))
+                                        Text("Cabang", style = MaterialTheme.typography.labelMedium)
+                                    }
                                 }
-                                Spacer(Modifier.height(6.dp))
-                                Text(
-                                    text = node.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                if (node.summary.isNotBlank()) {
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = node.summary,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = DhanProTheme.colors.textSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
+
                                 if (node.checklist.isNotEmpty() || node.referenceLinks.isNotEmpty()) {
-                                    Spacer(Modifier.height(8.dp))
+                                    Spacer(Modifier.height(6.dp))
                                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                         if (node.checklist.isNotEmpty()) {
                                             val doneSub = node.checklist.count { it.checked }
@@ -972,3 +1098,33 @@ private fun AddRoadmapNodeDialog(
         }
     )
 }
+
+@Composable
+private fun RoadmapStatPill(
+    count: Int,
+    label: String,
+    bg: Color,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(bg)
+            .padding(vertical = 10.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = count.toString(),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = DhanProTheme.colors.textSecondary
+        )
+    }
+}
+

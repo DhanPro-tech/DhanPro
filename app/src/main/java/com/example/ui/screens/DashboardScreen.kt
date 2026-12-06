@@ -25,14 +25,17 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,9 +55,12 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.data.model.FocusSessionItem
 import com.example.data.model.RoadmapItem
@@ -65,12 +71,18 @@ import com.example.ui.DashboardMetrics
 import com.example.ui.components.BentoCard
 import com.example.ui.components.KpiBentoCard
 import com.example.ui.components.PrimaryActionButton
-import com.example.ui.components.SecondaryActionButton
 import com.example.ui.components.StatusBadge
-import com.example.ui.theme.AmberWarning
 import com.example.ui.theme.DhanProTheme
+import com.example.ui.theme.ElectricLime
+import com.example.ui.theme.ElectricLimeInk
 import com.example.ui.theme.EmeraldSuccess
 import com.example.ui.theme.IndigoPrimary
+import com.example.ui.theme.MarigoldAccent
+import com.example.ui.theme.ObsidianInk
+import com.example.ui.theme.SparkLavender
+import com.example.ui.theme.SparkMint
+import com.example.ui.theme.SparkPeach
+import com.example.ui.theme.SparkSky
 import com.example.ui.theme.TabularMonoMedium
 import com.example.ui.theme.TabularMonoSmall
 import com.example.util.WorkspaceDateUtils
@@ -103,6 +115,14 @@ fun DashboardScreen(
         todos.filter { it.dueDate == todayIso }.sortedBy { it.completed }
     }
     val completedToday = todayTodos.count { it.completed }
+    val heroProgressPercent = remember(todayTodos, completedToday, metrics.avgRoadmapProgressPercent) {
+        if (todayTodos.isNotEmpty()) {
+            ((completedToday.toFloat() / todayTodos.size.toFloat()) * 100f).toInt().coerceIn(0, 100)
+        } else {
+            metrics.avgRoadmapProgressPercent
+        }
+    }
+
     var selectedStatsRange by remember { mutableStateOf(StatsRange.DAILY) }
     var showFocusDialog by remember { mutableStateOf(false) }
 
@@ -112,68 +132,196 @@ fun DashboardScreen(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Compact Header
+        // 1. Editorial Greeting + Deep Forest Teal Hero Progress Card with Marigold Donut Ring
         item {
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
-                Text(
-                    text = WorkspaceDateUtils.todayReadableHeader(),
-                    style = TabularMonoSmall,
-                    color = DhanProTheme.colors.textSecondary
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = "${WorkspaceDateUtils.greetingByHour()}, $firstName",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(Modifier.height(4.dp))
-                val progressLine = if (todayTodos.isEmpty()) {
-                    "Belum ada aktivitas hari ini. Mulai dengan menambahkan satu target fokus."
-                } else {
-                    "$completedToday dari ${todayTodos.size} aktivitas hari ini selesai • ${metrics.activeRoadmapsCount} roadmap aktif."
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 2.dp)) {
+                    Text(
+                        text = WorkspaceDateUtils.todayReadableHeader(),
+                        style = TabularMonoSmall,
+                        color = DhanProTheme.colors.textSecondary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = buildAnnotatedString {
+                            append("${WorkspaceDateUtils.greetingByHour()}, ")
+                            withStyle(SpanStyle(color = MarigoldAccent, fontWeight = FontWeight.ExtraBold)) {
+                                append(firstName)
+                            }
+                        },
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
                 }
-                Text(
-                    text = progressLine,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = DhanProTheme.colors.textSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
+
+                // Deep Teal Hero Card (inspired by reference productivity hero banner)
+                Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    shape = RoundedCornerShape(26.dp),
+                    color = DhanProTheme.colors.heroCard,
+                    shadowElevation = 0.dp
                 ) {
-                    PrimaryActionButton(
-                        text = "Tambah Aktivitas",
-                        icon = Icons.Rounded.Add,
-                        onClick = onQuickAddActivity,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("dashboard_add_activity_button")
-                    )
-                    SecondaryActionButton(
-                        text = "Tulis Catatan",
-                        icon = Icons.Outlined.EditNote,
-                        onClick = onQuickWriteNote,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("dashboard_write_note_button")
-                    )
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = when {
+                                        todayTodos.isEmpty() -> "Siap mulai target fokus hari ini?"
+                                        completedToday == todayTodos.size -> "Luar biasa! Semua rencana hari ini selesai"
+                                        else -> "Rencana hari ini berjalan dengan baik"
+                                    },
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = DhanProTheme.colors.onHeroCard
+                                )
+                                Text(
+                                    text = if (todayTodos.isEmpty()) {
+                                        "${metrics.activeRoadmapsCount} roadmap aktif • Tambahkan aktivitas pertama."
+                                    } else {
+                                        "$completedToday dari ${todayTodos.size} tugas selesai • ${metrics.activeRoadmapsCount} roadmap aktif."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color.White.copy(alpha = 0.78f),
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            // Circular Progress Donut Ring
+                            Box(
+                                modifier = Modifier.size(78.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Canvas(modifier = Modifier.fillMaxSize()) {
+                                    val strokeW = 10.dp.toPx()
+                                    val inset = strokeW / 2f
+                                    val arcSize = Size(size.width - strokeW, size.height - strokeW)
+                                    drawArc(
+                                        color = Color.White.copy(alpha = 0.16f),
+                                        startAngle = 0f,
+                                        sweepAngle = 360f,
+                                        useCenter = false,
+                                        topLeft = Offset(inset, inset),
+                                        size = arcSize,
+                                        style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                                    )
+                                    val sweep = (heroProgressPercent / 100f) * 360f
+                                    if (sweep > 0f) {
+                                        drawArc(
+                                            color = MarigoldAccent,
+                                            startAngle = -90f,
+                                            sweepAngle = sweep.coerceAtLeast(14f),
+                                            useCenter = false,
+                                            topLeft = Offset(inset, inset),
+                                            size = arcSize,
+                                            style = Stroke(width = strokeW, cap = StrokeCap.Round)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = "$heroProgressPercent%",
+                                    style = TabularMonoMedium,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(16.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Button(
+                                onClick = onQuickAddActivity,
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MarigoldAccent,
+                                    contentColor = ObsidianInk
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("dashboard_add_activity_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Tambah Aktivitas",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Button(
+                                onClick = onQuickWriteNote,
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.White.copy(alpha = 0.15f),
+                                    contentColor = Color.White
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("dashboard_write_note_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.EditNote,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = "Tulis Catatan",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
-        // 2. Uniform 2x2 KPI Bento Grid (solid neutral 1dp border, 6dp semantic dot only)
+        // 2. 2x2 Tactile Pastel Overview Grid with Smooth Mini Sparklines
         item {
             val focusHours = metrics.totalFocusMinutes / 60
             val focusRemMins = metrics.totalFocusMinutes % 60
             val focusFormatted = if (focusHours > 0) "${focusHours}j ${focusRemMins}m" else "${focusRemMins}m"
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Ringkasan",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.padding(horizontal = 2.dp)
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -181,8 +329,10 @@ fun DashboardScreen(
                     KpiBentoCard(
                         label = "Tugas Selesai",
                         value = "${metrics.completedTodosCount}/${metrics.totalTodosCount}",
-                        subtitle = if (metrics.totalTodosCount == 0) "Siap dimulai" else "Total seluruh jadwal",
-                        dotColor = EmeraldSuccess,
+                        subtitle = if (metrics.totalTodosCount == 0) "Siap dimulai" else "Total jadwal",
+                        dotColor = SparkLavender,
+                        pastelContainer = DhanProTheme.colors.pastelLavender,
+                        sparklinePoints = listOf(0.32f, 0.85f, 0.42f, 0.78f, 0.56f, 0.88f),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("kpi_completed_todos")
@@ -190,8 +340,10 @@ fun DashboardScreen(
                     KpiBentoCard(
                         label = "Fokus Belajar",
                         value = focusFormatted,
-                        subtitle = "${metrics.focusSessionCount} sesi • Ketuk untuk catat",
-                        dotColor = AmberWarning,
+                        subtitle = "${metrics.focusSessionCount} sesi • Catat",
+                        dotColor = SparkPeach,
+                        pastelContainer = DhanProTheme.colors.pastelPeach,
+                        sparklinePoints = listOf(0.45f, 0.30f, 0.82f, 0.48f, 0.90f, 0.68f),
                         onClick = { showFocusDialog = true },
                         modifier = Modifier
                             .weight(1f)
@@ -203,19 +355,23 @@ fun DashboardScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     KpiBentoCard(
-                        label = "Progres Roadmap",
+                        label = "Roadmap",
                         value = "${metrics.avgRoadmapProgressPercent}%",
-                        subtitle = "${metrics.activeRoadmapsCount} peta belajar aktif",
-                        dotColor = IndigoPrimary,
+                        subtitle = "${metrics.activeRoadmapsCount} peta aktif",
+                        dotColor = SparkSky,
+                        pastelContainer = DhanProTheme.colors.pastelSky,
+                        sparklinePoints = listOf(0.25f, 0.55f, 0.48f, 0.72f, 0.65f, 0.92f),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("kpi_roadmap_progress")
                     )
                     KpiBentoCard(
-                        label = "Catatan Tersimpan",
+                        label = "Catatan",
                         value = metrics.notesCount.toString(),
-                        subtitle = "Notebook pribadi",
-                        dotColor = DhanProTheme.colors.textSecondary,
+                        subtitle = "Notebook privat",
+                        dotColor = SparkMint,
+                        pastelContainer = DhanProTheme.colors.pastelMint,
+                        sparklinePoints = listOf(0.40f, 0.68f, 0.52f, 0.86f, 0.70f, 0.82f),
                         modifier = Modifier
                             .weight(1f)
                             .testTag("kpi_saved_notes")
@@ -224,10 +380,13 @@ fun DashboardScreen(
             }
         }
 
-        // 3. Weekly Consistency (Streak) — 100% synchronized between title and badge
+        // 3. Expressive Weekly Consistency Streak Card (Lime Lightning Circles)
         item {
             val streakDays = metrics.currentStreakDays
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
+            BentoCard(
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(18.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -237,26 +396,47 @@ fun DashboardScreen(
                         Text(
                             text = "Konsistensi Mingguan ($streakDays Hari)",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = "Senin hingga Minggu • dihitung dari tugas selesai & sesi fokus",
+                            text = "Senin–Minggu • dihitung dari tugas selesai & sesi fokus",
                             style = MaterialTheme.typography.bodySmall,
                             color = DhanProTheme.colors.textSecondary
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    StatusBadge(
-                        text = "$streakDays Hari Streak",
-                        containerColor = if (streakDays > 0) DhanProTheme.colors.warningContainer else DhanProTheme.colors.subtleSurface,
-                        contentColor = if (streakDays > 0) MaterialTheme.colorScheme.onTertiaryContainer else DhanProTheme.colors.textSecondary,
-                        dotColor = if (streakDays > 0) AmberWarning else DhanProTheme.colors.textSecondary,
-                        modifier = Modifier.testTag("streak_badge")
-                    )
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(if (streakDays > 0) ElectricLime else DhanProTheme.colors.subtleSurface)
+                            .border(
+                                1.dp,
+                                if (streakDays > 0) ElectricLimeInk.copy(alpha = 0.25f) else DhanProTheme.colors.border,
+                                RoundedCornerShape(50)
+                            )
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .testTag("streak_badge"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Bolt,
+                            contentDescription = null,
+                            tint = if (streakDays > 0) ElectricLimeInk else DhanProTheme.colors.textSecondary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "$streakDays Hari",
+                            style = TabularMonoSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (streakDays > 0) ElectricLimeInk else DhanProTheme.colors.textSecondary
+                        )
+                    }
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -268,112 +448,117 @@ fun DashboardScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text(
-                                text = slot.dayShort,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = if (slot.isToday) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary
-                            )
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .size(38.dp)
+                                    .clip(CircleShape)
                                     .background(
                                         when {
-                                            isActiveDay -> DhanProTheme.colors.successContainer
+                                            isActiveDay -> ElectricLime
                                             slot.isToday -> MaterialTheme.colorScheme.primaryContainer
                                             else -> DhanProTheme.colors.subtleSurface
                                         }
                                     )
                                     .border(
-                                        width = 1.dp,
+                                        width = if (isActiveDay || slot.isToday) 1.5.dp else 1.dp,
                                         color = when {
-                                            isActiveDay -> EmeraldSuccess
+                                            isActiveDay -> ElectricLimeInk.copy(alpha = 0.45f)
                                             slot.isToday -> MaterialTheme.colorScheme.primary
                                             else -> DhanProTheme.colors.border
                                         },
-                                        shape = RoundedCornerShape(8.dp)
+                                        shape = CircleShape
                                     ),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (isActiveDay) {
                                     Icon(
-                                        imageVector = Icons.Rounded.Check,
+                                        imageVector = Icons.Rounded.Bolt,
                                         contentDescription = "Aktif ${slot.dayShort}",
-                                        tint = EmeraldSuccess,
-                                        modifier = Modifier.size(18.dp)
+                                        tint = ElectricLimeInk,
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 } else {
                                     Text(
                                         text = slot.dayNumber,
                                         style = TabularMonoSmall,
+                                        fontWeight = FontWeight.Bold,
                                         color = if (slot.isToday) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary
                                     )
                                 }
                             }
+                            Text(
+                                text = slot.dayShort,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (slot.isToday) FontWeight.Bold else FontWeight.Medium,
+                                color = if (slot.isToday) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary
+                            )
                         }
                     }
                 }
             }
         }
 
-        // 4. Interactive Productivity Statistics Chart (Harian / Mingguan / Tahunan)
+        // 4. Pill-Track Productivity Chart (Harian / Mingguan / Tahunan)
         item {
             val chartBars = remember(selectedStatsRange, todos, focusSessions, weekSlots) {
                 computeChartPoints(selectedStatsRange, todos, focusSessions, weekSlots)
             }
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
+            BentoCard(
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(18.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Statistik Produktivitas",
+                        text = "Statistik Fokus",
                         style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(50))
                             .background(DhanProTheme.colors.subtleSurface)
-                            .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(8.dp))
-                            .padding(2.dp),
+                            .padding(3.dp),
                         horizontalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         StatsRange.entries.forEach { range ->
                             val selected = selectedStatsRange == range
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(if (selected) DhanProTheme.colors.inkPill else Color.Transparent)
                                     .clickable { selectedStatsRange = range }
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                                     .testTag("stats_tab_${range.name.lowercase()}")
                             ) {
                                 Text(
                                     text = range.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary
                                 )
                             }
                         }
                     }
                 }
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(16.dp))
 
-                ProductivityBarAreaChart(
+                ProductivityPillBarChart(
                     points = chartBars,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(152.dp)
                 )
 
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceAround
                 ) {
                     chartBars.forEach { pt ->
                         Text(
@@ -388,7 +573,10 @@ fun DashboardScreen(
 
         // 5. Today's Tasks Summary Widget (Checkable directly from Dashboard)
         item {
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
+            BentoCard(
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(18.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -398,43 +586,59 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.CheckCircle,
-                            contentDescription = null,
-                            tint = DhanProTheme.colors.textSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(DhanProTheme.colors.pastelMint),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.CheckCircle,
+                                contentDescription = null,
+                                tint = SparkMint,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         Text(
                             text = "Tugas Hari Ini",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Text(
+                    StatusBadge(
                         text = "$completedToday/${todayTodos.size}",
-                        style = TabularMonoMedium,
-                        color = DhanProTheme.colors.textSecondary
+                        containerColor = DhanProTheme.colors.pastelMint,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
 
                 if (todayTodos.isEmpty()) {
                     Text(
-                        text = "Belum ada tugas terjadwal hari ini. Ketuk \"Tambah Aktivitas\" di atas untuk memulai.",
+                        text = "Belum ada tugas terjadwal hari ini. Ketuk \"Tambah Aktivitas\" di kartu atas untuk memulai.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = DhanProTheme.colors.textSecondary
                     )
                 } else {
+                    val rowTints = listOf(
+                        DhanProTheme.colors.pastelPeach,
+                        DhanProTheme.colors.pastelMint,
+                        DhanProTheme.colors.pastelLavender,
+                        DhanProTheme.colors.pastelSky
+                    )
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        todayTodos.take(5).forEach { todo ->
+                        todayTodos.take(5).forEachIndexed { idx, todo ->
+                            val rowBg = if (todo.completed) DhanProTheme.colors.subtleSurface else rowTints[idx % rowTints.size]
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(DhanProTheme.colors.subtleSurface)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(rowBg)
                                     .clickable { onToggleTodo(todo) }
-                                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                                    .padding(horizontal = 8.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
@@ -450,7 +654,7 @@ fun DashboardScreen(
                                     Text(
                                         text = todo.title,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
+                                        fontWeight = FontWeight.SemiBold,
                                         color = if (todo.completed) DhanProTheme.colors.textSecondary else MaterialTheme.colorScheme.onSurface,
                                         textDecoration = if (todo.completed) TextDecoration.LineThrough else TextDecoration.None,
                                         maxLines = 1,
@@ -471,9 +675,12 @@ fun DashboardScreen(
             }
         }
 
-        // 6. Active Learning Roadmaps Summary Widget
+        // 6. Active Learning Roadmaps Widget
         item {
-            BentoCard(contentPadding = PaddingValues(16.dp)) {
+            BentoCard(
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(18.dp)
+            ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -483,26 +690,35 @@ fun DashboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Outlined.AccountTree,
-                            contentDescription = null,
-                            tint = DhanProTheme.colors.textSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(DhanProTheme.colors.pastelLavender),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.AccountTree,
+                                contentDescription = null,
+                                tint = SparkLavender,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         Text(
-                            text = "Roadmap Aktif",
+                            text = "Lanjutkan Belajar",
                             style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Text(
+                    StatusBadge(
                         text = "${roadmaps.size} peta",
-                        style = TabularMonoSmall,
-                        color = DhanProTheme.colors.textSecondary
+                        containerColor = DhanProTheme.colors.pastelLavender,
+                        contentColor = MaterialTheme.colorScheme.primary
                     )
                 }
 
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
 
                 if (roadmaps.isEmpty()) {
                     Text(
@@ -512,18 +728,23 @@ fun DashboardScreen(
                     )
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        roadmaps.take(4).forEach { rm ->
+                        roadmaps.take(4).forEachIndexed { idx, rm ->
                             val nodes = roadmapNodes.filter { it.roadmapId == rm.id }
                             val done = nodes.count { it.statusEnum() == RoadmapNodeStatus.COMPLETED }
                             val pct = if (nodes.isEmpty()) 0f else done.toFloat() / nodes.size.toFloat()
+                            val barAccent = when (idx % 3) {
+                                0 -> IndigoPrimary
+                                1 -> SparkMint
+                                else -> SparkPeach
+                            }
 
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(DhanProTheme.colors.subtleSurface)
                                     .clickable { onOpenRoadmap(rm.id) }
-                                    .padding(12.dp)
+                                    .padding(14.dp)
                                     .testTag("dashboard_roadmap_${rm.id}")
                             ) {
                                 Row(
@@ -534,6 +755,7 @@ fun DashboardScreen(
                                     Text(
                                         text = rm.title,
                                         style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -543,18 +765,19 @@ fun DashboardScreen(
                                     Text(
                                         text = "${(pct * 100).toInt()}%",
                                         style = TabularMonoSmall,
-                                        color = MaterialTheme.colorScheme.primary
+                                        fontWeight = FontWeight.Bold,
+                                        color = barAccent
                                     )
                                 }
-                                Spacer(Modifier.height(6.dp))
+                                Spacer(Modifier.height(8.dp))
                                 LinearProgressIndicator(
                                     progress = { pct },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(5.dp)
+                                        .height(8.dp)
                                         .clip(CircleShape),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    trackColor = DhanProTheme.colors.subtleSurface
+                                    color = barAccent,
+                                    trackColor = MaterialTheme.colorScheme.surface
                                 )
                             }
                         }
@@ -592,7 +815,6 @@ private fun computeChartPoints(
             }
         }
         StatsRange.WEEKLY -> {
-            // Last 4 weeks aggregated
             val cal = Calendar.getInstance()
             (3 downTo 0).map { weeksAgo ->
                 val endCal = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, -weeksAgo * 7) }
@@ -627,78 +849,78 @@ private fun computeChartPoints(
     }
 }
 
+/**
+ * Rounded Pill-Track Bar Chart with smooth Bezier accent overlay (inspired by references 13 & 21).
+ */
 @Composable
-private fun ProductivityBarAreaChart(
+private fun ProductivityPillBarChart(
     points: List<ChartPoint>,
     modifier: Modifier = Modifier
 ) {
     val barColor = MaterialTheme.colorScheme.primary
-    val lineColor = EmeraldSuccess
-    val gridColor = DhanProTheme.colors.border
-    val subtleFill = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
+    val highlightColor = MarigoldAccent
+    val trackColor = DhanProTheme.colors.subtleSurface
+    val lineColor = SparkMint
 
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         val topPad = 12f
-        val bottomPad = 12f
+        val bottomPad = 6f
         val usableH = (h - topPad - bottomPad).coerceAtLeast(1f)
-
-        // Subtle horizontal architectural reference lines
-        for (i in 0..3) {
-            val y = topPad + (usableH / 3f) * i
-            drawLine(
-                color = gridColor,
-                start = Offset(0f, y),
-                end = Offset(w, y),
-                strokeWidth = 1f
-            )
-        }
 
         if (points.isEmpty()) return@Canvas
         val maxVal = (points.maxOfOrNull { it.value } ?: 0f).coerceAtLeast(4f)
+        val peakVal = points.maxOfOrNull { it.value } ?: 0f
         val slotW = w / points.size.toFloat()
-        val barW = (slotW * 0.42f).coerceIn(14f, 36f)
+        val barW = (slotW * 0.34f).coerceIn(16f, 28f)
+        val radius = CornerRadius(barW / 2f, barW / 2f)
 
         val centers = mutableListOf<Offset>()
         points.forEachIndexed { index, pt ->
-            val ratio = (pt.value / maxVal).coerceIn(0f, 1f)
-            val barH = (usableH * ratio).coerceAtLeast(if (pt.value > 0f) 8f else 3f)
             val cx = slotW * index + slotW / 2f
+            // Soft pill background track
+            drawRoundRect(
+                color = trackColor,
+                topLeft = Offset(cx - barW / 2f, topPad),
+                size = Size(barW, usableH),
+                cornerRadius = radius
+            )
+
+            val ratio = (pt.value / maxVal).coerceIn(0f, 1f)
+            val barH = (usableH * ratio).coerceAtLeast(if (pt.value > 0f) barW else 0f)
             val topY = topPad + usableH - barH
 
-            drawRoundRect(
-                color = if (pt.value > 0f) barColor else gridColor,
-                topLeft = Offset(cx - barW / 2f, topY),
-                size = Size(barW, barH),
-                cornerRadius = CornerRadius(6f, 6f)
-            )
-            centers.add(Offset(cx, topY))
+            if (barH > 0f) {
+                val fillColor = if (peakVal > 0f && pt.value == peakVal) highlightColor else barColor
+                drawRoundRect(
+                    color = fillColor,
+                    topLeft = Offset(cx - barW / 2f, topY),
+                    size = Size(barW, barH),
+                    cornerRadius = radius
+                )
+            }
+            centers.add(Offset(cx, if (barH > 0f) topY else topPad + usableH - 4f))
         }
 
-        // Smooth trend line overlay
         if (centers.size >= 2) {
-            val areaPath = Path().apply {
-                moveTo(centers.first().x, topPad + usableH)
-                centers.forEach { lineTo(it.x, it.y) }
-                lineTo(centers.last().x, topPad + usableH)
-                close()
-            }
-            drawPath(path = areaPath, color = subtleFill)
-
-            val linePath = Path().apply {
+            val curvePath = Path().apply {
                 moveTo(centers.first().x, centers.first().y)
                 for (i in 1 until centers.size) {
-                    lineTo(centers[i].x, centers[i].y)
+                    val prev = centers[i - 1]
+                    val curr = centers[i]
+                    val midX = (prev.x + curr.x) / 2f
+                    cubicTo(midX, prev.y, midX, curr.y, curr.x, curr.y)
                 }
             }
             drawPath(
-                path = linePath,
+                path = curvePath,
                 color = lineColor,
-                style = Stroke(width = 3f, cap = StrokeCap.Round)
+                style = Stroke(width = 3.5f, cap = StrokeCap.Round)
             )
             centers.forEach { pt ->
-                drawCircle(color = lineColor, radius = 4.5f, center = pt)
+                drawCircle(color = Color.White, radius = 6f, center = pt)
+                drawCircle(color = lineColor, radius = 4f, center = pt)
             }
         }
     }
@@ -733,13 +955,8 @@ private fun LogFocusSessionDialog(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (active) MaterialTheme.colorScheme.primaryContainer else DhanProTheme.colors.subtleSurface)
-                                .border(
-                                    1.dp,
-                                    if (active) MaterialTheme.colorScheme.primary else DhanProTheme.colors.border,
-                                    RoundedCornerShape(8.dp)
-                                )
+                                .clip(RoundedCornerShape(50))
+                                .background(if (active) DhanProTheme.colors.inkPill else DhanProTheme.colors.subtleSurface)
                                 .clickable { minutes = preset }
                                 .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center
@@ -747,7 +964,7 @@ private fun LogFocusSessionDialog(
                             Text(
                                 text = "${preset}m",
                                 style = TabularMonoMedium,
-                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                                color = if (active) DhanProTheme.colors.onInkPill else MaterialTheme.colorScheme.onSurface
                             )
                         }
                     }
@@ -757,7 +974,7 @@ private fun LogFocusSessionDialog(
                     onValueChange = { if (it.length <= 140) topic = it },
                     label = { Text("Topik Belajar (opsional)") },
                     singleLine = true,
-                    shape = RoundedCornerShape(8.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
             }

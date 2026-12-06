@@ -127,30 +127,31 @@ fun WishTreeScreen(
             }
         }
 
-        // Segmented switch between Tree View and Grid List View
+        // Pill Segmented switch between Tree View and Grid List View
         item {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(DhanProTheme.colors.subtleSurface)
-                    .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(8.dp))
-                    .padding(3.dp),
+                    .border(1.dp, DhanProTheme.colors.border, RoundedCornerShape(50))
+                    .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 WishViewMode.entries.forEach { m ->
                     val active = viewMode == m
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(if (active) MaterialTheme.colorScheme.surface else Color.Transparent)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (active) DhanProTheme.colors.inkPill else Color.Transparent)
                             .clickable { viewMode = m }
-                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                            .padding(horizontal = 16.dp, vertical = 9.dp)
                             .testTag("wish_mode_${m.name.lowercase()}")
                     ) {
                         Text(
                             text = m.label,
                             style = MaterialTheme.typography.labelLarge,
-                            color = if (active) MaterialTheme.colorScheme.primary else DhanProTheme.colors.textSecondary
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                            color = if (active) DhanProTheme.colors.onInkPill else DhanProTheme.colors.textSecondary
                         )
                     }
                 }
@@ -159,7 +160,11 @@ fun WishTreeScreen(
 
         if (viewMode == WishViewMode.TREE) {
             item {
-                BentoCard(contentPadding = PaddingValues(14.dp)) {
+                BentoCard(
+                    containerColor = DhanProTheme.colors.pastelMint,
+                    cornerRadius = 26.dp,
+                    contentPadding = PaddingValues(16.dp)
+                ) {
                     WishTreeVectorCanvas(
                         wishes = wishes,
                         onSelectWish = { selectedWish = it },
